@@ -5414,6 +5414,11 @@ if (els.welcomeClose) els.welcomeClose.addEventListener('click', closeWelcome);
 const SEEN_VERSION_KEY = 'seenVersion';
 
 const WHATS_NEW = {
+  '0.66.0': [
+    '<b>Setup wizard</b> — performance measured on your machine, Claude / Copilot / Gemini / Antigravity / Ollama found and tested, offline models downloaded up front. Settings → Run setup again.',
+    '<b>▶ Video, edited to the beat</b> — film grades, grain, halation and letterbox, punch-ins, flash frames, stutter, freeze frames and multicam cuts on the downbeat. Pick a Style, or Fine-tune it.',
+    '<b>Real previews</b> in ☰ Browse for every look, from the start.',
+  ],
   '0.65.0': [
     '<b>Erase everything</b> — Settings → Privacy wipes every cache, key, history and model in one go.',
     '<b>Previews for every look</b> — ☰ Browse shows a real snapshot of each look once you have seen it.',
@@ -5540,9 +5545,13 @@ function showWelcomeOrWhatsNew(version) {
   } catch { /* storage unavailable — fall through to the welcome */ }
 
   if (!seenWelcome) {
-    // Brand new install: the chips need naming before anything else.
-    maybeShowWelcome();
     try { localStorage.setItem(SEEN_VERSION_KEY, version || ''); } catch { /* ignore */ }
+    // Brand new install: the setup wizard (setup-wizard.js) — it covers what
+    // the welcome card says and sets things up too. The card stays for when
+    // the wizard cannot open (no storage to remember it was done).
+    if (window.SetupWizard && window.SetupWizard.maybeOpenFirstRun && window.SetupWizard.maybeOpenFirstRun()) return;
+    // The chips need naming before anything else.
+    maybeShowWelcome();
     return;
   }
 
@@ -6538,7 +6547,7 @@ if (els.cheatsheetBackdrop) els.cheatsheetBackdrop.addEventListener('click', clo
 // The same panels that block the page in wallpaper mode (WALLPAPER_PANELS,
 // below) also count as "already have the keyboard" here — welcome/whatsnew/
 // model-consent/cheatsheet are the ones marked aria-modal="true".
-const BLOCKING_MODALS = [els.welcome, els.whatsnew, els.modelConsent, els.cheatsheet, els.hindiPack].filter(Boolean);
+const BLOCKING_MODALS = [els.welcome, els.whatsnew, els.modelConsent, els.cheatsheet, els.hindiPack, document.getElementById('setup')].filter(Boolean);
 
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return; // global Ctrl+Alt hotkeys live in tray.rs, not here

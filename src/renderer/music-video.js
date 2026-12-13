@@ -25,17 +25,36 @@
   buttons) nudge it by a quarter second and the value is remembered for the
   song along with the video, so it only ever needs fixing once.
 
-  VIDEO DIRECTOR. While the 🎬 Director is on, the section it is directing
-  (renderer.js fires 'director-scene' at the cut veil's peak) also styles
-  the video: dreamy and on its own in an intro, plain under soft visuals in a
-  verse, the grade tightening through a build, neon under full visuals with
-  a harder kick punch on a drop, noir in a break. Not saved — the panel's
-  own grade and mix come straight back when the Director stops.
+  THE EDIT. A STYLE (video-fx.js: Cinematic, 16mm, Velocity edit, ...) sets
+  the grade, the finish (grain, halation, vignette, letterbox), the beat
+  edits (punch-ins, shake, flash frames, stutter, freeze, cuts), what a
+  section change does and one creative effect; the panel's Fine-tune opens
+  every one of those, and touching any makes the style Custom. Each frame,
+  VideoFX.plan() turns the beat clock into that frame's numbers and the
+  effect canvas draws them. The app's visuals still screen-blend on top at
+  full, soft or no strength.
 
-  THE LOOK. A colour grade on the video (CSS filters — the player is a
-  cross-origin frame, so its pixels cannot be read or shaded, only filtered
-  and composited), the app's visuals screen-blended on top at full, soft or
-  no strength, and the video punched in on every kick like the other engines.
+  VIDEO DIRECTOR. While the 🎬 Director is on, the section it is directing
+  (renderer.js fires 'director-scene' at the cut veil's peak) picks the
+  style: Dreamy in an intro, Cinematic in a verse, Velocity edit through a
+  build, Hype on the drop, Noir in a break. Not saved — the panel's own
+  style comes straight back when the Director stops. Each section change is
+  also what fires the style's transition.
+
+  YOUTUBE vs A FILE. YouTube's player is a cross-origin frame: its pixels
+  cannot be read, only filtered and composited. There, the grade is the
+  nearest CSS filter chain (VideoFX.cssGrade), the frame itself moves for
+  punch, shake and whips, and the effect canvas draws only an overlay
+  (letterbox, grain, vignette, flashes). With a file, all of it runs on the
+  footage in the shader, and so do halation, chromatic aberration, stutter,
+  freeze frames, multicam cuts and the creative effects.
+
+  MULTICAM CUTS. "Cuts every N bars" plays a second deck of the same file
+  some bars ahead or behind, kept in sync like the first, and swaps the two on
+  the downbeat. Seeking one <video> on the beat instead would land the cut
+  ~0.3s late (a measured seek cost — see seekLead), which is exactly the
+  moment a cut has to be on time; the hidden deck has a whole bar to get
+  there.
 
   LOCAL VIDEO. The same song can instead play a video FILE: one the user
   links (Open file…), or a copy of its YouTube video downloaded with the
@@ -151,18 +170,29 @@
   const ui = {
     toggle: $('mv-toggle'), close: $('mv-close'), now: $('mv-now'), link: $('mv-link'),
     use: $('mv-use'), find: $('mv-find'), status: $('mv-status'), earlier: $('mv-earlier'),
-    later: $('mv-later'), offset: $('mv-offset'), auto: $('mv-auto'), grade: $('mv-grade'),
+    later: $('mv-later'), offset: $('mv-offset'), auto: $('mv-auto'),
     mix: $('mv-mix'), openBtn: $('btn-video'),
-    download: $('mv-download'), file: $('mv-file'), source: $('mv-source'), fx: $('mv-fx'),
-    switchSrc: $('mv-switch'),
+    download: $('mv-download'), file: $('mv-file'), source: $('mv-source'),
+    switchSrc: $('mv-switch'), style: $('mv-style'), styleNote: $('mv-style-note'),
+    edit: $('mv-edit'), editNote: $('mv-edit-note'),
   };
+  /* Fine-tune controls, one per setting key (video-fx.js normalise()). */
+  const EDIT_KEYS = ['grade', 'gradeAmt', 'grain', 'halation', 'vignette', 'chroma', 'letterbox', 'weave',
+    'punch', 'shake', 'flash', 'stutter', 'freeze', 'cuts', 'transition', 'fx'];
+  /* Only a file's pixels can take these; on YouTube they are disabled. */
+  const PIXEL_ONLY = new Set(['halation', 'chroma', 'weave', 'stutter', 'freeze', 'cuts', 'fx']);
+  const editEl = {};
+  for (const k of EDIT_KEYS) editEl[k] = $(`mv-e-${k}`);
 
   /* --------------------------------------------------------------- state */
 
   const read = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
   let on = read('musicVideo', '0') === '1';
-  let grade = read('musicVideoGrade', 'neon');
+  /* 'auto' = Cinematic, or the Director's pick per section while it runs. */
+  let styleId = read('musicVideoStyle', 'auto');
+  let custom = null;
+  try { custom = JSON.parse(read('musicVideoCustom', 'null')); } catch { custom = null; }
   let mix = read('musicVideoMix', 'soft');
   let saved = {};
   try { saved = JSON.parse(read('musicVideos', '{}')) || {}; } catch { saved = {}; }
@@ -194,47 +224,47 @@
 
   const hasVideo = () => Boolean(videoId || linkedFile);
 
-  /* Per-section styling while the Director runs. `ramp` is how long the
-     grade takes to arrive: a build tightens over its whole length, the rest
-     switch under the veil. */
+  /* Per-section styling while the Director runs: a style (video-fx.js
+     SECTION_STYLE) and how strongly the visuals sit on top. */
   const SECTION_LOOK = {
-    intro: { grade: 'dream', mix: 'off', punch: 0.3, ramp: 0.3, fx: 'none' },
-    outro: { grade: 'dream', mix: 'soft', punch: 0.3, ramp: 0.3, fx: 'echo' },
-    break: { grade: 'none', mix: 'off', punch: 0.35, ramp: 0.3, fx: 'edges' },
-    verse: { grade: 'song', mix: 'soft', punch: 0.5, ramp: 0.3, fx: 'none' },
-    build: { grade: 'neon', mix: 'soft', punch: 0.75, ramp: 8, fx: 'zoomblur' },
-    drop: { grade: 'neon', mix: 'full', punch: 1, ramp: 0.15, fx: 'neonglow' },
+    intro: { style: 'dreamy', mix: 'off' },
+    outro: { style: 'dreamy', mix: 'soft' },
+    break: { style: 'noir', mix: 'off' },
+    verse: { style: 'cinematic', mix: 'soft' },
+    build: { style: 'velocity', mix: 'soft' },
+    drop: { style: 'hype', mix: 'full' },
   };
   let directedLook = null;
-  let directedAt = 0;
+  /* Counts section changes, Director's or not: the plan fires the style's
+     transition each time it moves. */
+  let sectionSerial = 0;
 
-  /* Effects on the footage itself (video-fx.js) — local video only. 'auto'
-     takes the Director's per-section effect, and none without it. */
-  let fxPick = read('musicVideoFx', 'auto');
   let fxCanvas = null;
   let fx = null;
   let fxBroken = false;
-  const liveFx = () => {
-    if (!localPath || fxBroken || !window.VideoFX) return 'none';
-    if (fxPick === 'auto') return directedLook ? directedLook.fx : 'none';
-    return window.VideoFX.MODES.includes(fxPick) ? fxPick : 'none';
-  };
+  let fxMemory = null;
 
-  const GRADES = {
-    none: '',
-    neon: 'saturate(1.7) contrast(1.15) brightness(1.05)',
-    noir: 'grayscale(1) contrast(1.35) brightness(0.9)',
-    dream: 'blur(2px) saturate(1.35) brightness(0.85)',
-    vhs: 'sepia(0.35) saturate(1.5) hue-rotate(-12deg) contrast(1.12) blur(0.6px)',
-    song: 'saturate(0.6) contrast(1.1)',
-    // The neon family, pushed further: pinks and cyans, acid greens, a hot
-    // sunset, and a negative where the darks glow.
-    ultra: 'saturate(2.6) contrast(1.35) brightness(1.08)',
-    cyber: 'saturate(2.2) contrast(1.3) hue-rotate(-30deg) brightness(1.05)',
-    acid: 'saturate(3) hue-rotate(95deg) contrast(1.25)',
-    sunset: 'sepia(0.55) saturate(2.4) hue-rotate(-25deg) contrast(1.15)',
-    negative: 'invert(1) hue-rotate(180deg) saturate(2.2) contrast(1.15)',
-  };
+  /* The second deck for multicam cuts, and which deck is on screen. */
+  let deckB = null;
+  let activeDeck = 0;           // 0 = videoEl, 1 = deckB
+  const jumps = [0, 0];         // seconds each deck runs ahead (+) or behind (-) of the song
+  let jumpSeq = 0;
+  let cutCount = 0;
+  /* Where the hidden deck goes next, in bars: ahead and behind, near and far,
+     so consecutive cuts show different parts of the video. */
+  const JUMP_BARS = [8, -8, 16, 4, -4, -16, 12, -12];
+
+  const VFX = () => window.VideoFX;
+
+  /** The setting in force: the Director's section, else the chosen style. */
+  function liveSetting() {
+    const V = VFX();
+    if (!V) return null;
+    if (directedLook) return V.normalise(V.STYLES[directedLook.style]);
+    if (styleId === 'custom') return V.normalise(custom);
+    if (styleId === 'auto') return V.normalise(V.STYLES.cinematic);
+    return V.normalise(V.STYLES[styleId] || V.STYLES.cinematic);
+  }
 
   function remember() {
     if (!trackKey) return;
@@ -248,23 +278,19 @@
   function say(text) { if (ui.status) ui.status.textContent = text; }
   function showOffset() { if (ui.offset) ui.offset.textContent = `${offset >= 0 ? '+' : ''}${offset.toFixed(2)}s`; }
 
-  const liveGrade = () => (directedLook ? directedLook.grade : grade);
   const liveMix = () => (directedLook ? directedLook.mix : mix);
+  /* The shader grades a file's footage itself; only YouTube's frame (or a
+     machine without WebGL) needs the CSS approximation. */
+  const shaderGrades = () => Boolean(localPath && !fxBroken && VFX());
 
   function applyLook() {
     document.body.classList.toggle('mv-on', on && hasVideo());
     for (const m of ['full', 'soft', 'off']) document.body.classList.toggle(`mv-mix-${m}`, liveMix() === m);
-    frameBox.style.transition = `filter ${directedLook ? directedLook.ramp : 0.3}s ease-in`;
-    frameBox.style.filter = GRADES[liveGrade()] || '';
-    tint.hidden = liveGrade() !== 'song';
-    if (ui.grade) ui.grade.value = grade;
-    if (ui.fx) {
-      ui.fx.value = fxPick;
-      ui.fx.disabled = !localPath;
-      ui.fx.title = localPath
-        ? 'Effects on the footage itself; Auto lets the 🎬 Director pick one per section'
-        : 'Needs a downloaded or linked video — YouTube\'s player cannot be read';
-    }
+    const s = liveSetting();
+    frameBox.style.transition = 'filter 0.3s ease-in';
+    frameBox.style.filter = s && !shaderGrades() ? VFX().cssGrade(s.grade, s.gradeAmt) : '';
+    tint.hidden = !(s && s.grade === 'song' && !shaderGrades());
+    showEdit();
     if (ui.mix) ui.mix.value = mix;
     if (ui.toggle) {
       ui.toggle.setAttribute('aria-pressed', String(on));
@@ -313,8 +339,12 @@
     frameBox.textContent = '';
     iframe = null;
     if (videoEl) { videoEl.removeAttribute('src'); videoEl.load(); videoEl = null; }
+    dropDeckB();
     if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = ''; }
     if (fxCanvas) fxCanvas.hidden = true;
+    if (fx) fx.resetHistory();
+    fxMemory = null;
+    frameBox.style.transform = '';
     localPath = null;
     ready = false;
     info = { time: 0, at: 0, state: -1, duration: 0 };
@@ -439,24 +469,85 @@
     if (msg.event === 'onError') say('YouTube would not play this video here (the uploader may block embedding) — try another link');
   });
 
-  function tickLocal() {
-    const v = videoEl;
+  /** Keep one deck on the song, `jump` seconds ahead or behind it. */
+  function syncDeck(v, jump) {
     // A seek still landing reports its target as currentTime; deciding on
     // that would stack a second seek on a slow decoder.
-    if (!on || !v || !ready || v.seeking) return;
+    if (!v || v.seeking || !(v.readyState >= 1)) return;
+    const target = estimatePosition() / 1000 + offset + jump;
     const r = localSync({
       videoTime: v.currentTime,
-      target: estimatePosition() / 1000 + offset,
+      target,
       wantPlaying: playbackStatus === 'Playing',
       duration: v.duration,
       rate: v.playbackRate,
     });
     if (r.action === 'pause') { if (!v.paused) v.pause(); if (v.playbackRate !== 1) v.playbackRate = 1; return; }
-    if (r.action === 'seek') v.currentTime = Math.max(0, estimatePosition() / 1000 + offset + seekLead);
+    if (r.action === 'seek') v.currentTime = Math.max(0, target + seekLead);
     if (v.playbackRate !== r.rate) v.playbackRate = r.rate;
     if (v.paused) v.play().catch(() => {});
   }
+
+  function tickLocal() {
+    if (!on || !videoEl || !ready) return;
+    syncDeck(videoEl, jumps[0]);
+    if (deckB) syncDeck(deckB, jumps[1]);
+  }
   setInterval(tickLocal, 100);
+
+  /** The deck on screen. */
+  const liveDeck = () => (activeDeck === 1 && deckB && deckB.readyState >= 2 ? deckB : videoEl);
+
+  /** A jump, in seconds, that keeps the deck inside the video. */
+  function nextJump() {
+    const bars = JUMP_BARS[jumpSeq % JUMP_BARS.length];
+    jumpSeq += 1;
+    const barSec = (typeof beatPeriodMs === 'number' && beatPeriodMs > 0 ? beatPeriodMs : 500) * 4 / 1000;
+    const here = estimatePosition() / 1000 + offset;
+    const dur = videoEl && videoEl.duration > 0 ? videoEl.duration : 0;
+    let j = bars * barSec;
+    if (dur && (here + j < 0 || here + j > dur - 2)) j = -j;
+    if (dur && (here + j < 0 || here + j > dur - 2)) j = 0;
+    return j;
+  }
+
+  function ensureDeckB() {
+    if (deckB || !videoUrl) return;
+    const v = document.createElement('video');
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    v.disablePictureInPicture = true;
+    v.className = 'mv-deck';
+    v.src = videoUrl;
+    deckB = v;
+    jumps[1] = nextJump();
+    frameBox.appendChild(v);
+  }
+
+  function dropDeckB() {
+    if (!deckB) return;
+    deckB.removeAttribute('src');
+    deckB.load();
+    deckB.remove();
+    deckB = null;
+    activeDeck = 0;
+    cutCount = 0;
+    jumps[0] = 0;
+    jumps[1] = 0;
+  }
+
+  /** Cut to the other deck, then send the one just left somewhere new. */
+  function cutDecks() {
+    if (!deckB || deckB.readyState < 2 || videoEl.readyState < 2) return;
+    activeDeck = 1 - activeDeck;
+    cutCount += 1;
+    // The deck coming off screen is sent somewhere new — alternately back to
+    // the song's own moment and to another part of the video, so the montage
+    // keeps returning to the shot that matches the music.
+    jumps[1 - activeDeck] = cutCount % 2 ? 0 : nextJump();
+    if (fx) fx.resetHistory();
+  }
 
   function tick() {
     if (!on || !videoId || !iframe || !ready) return;
@@ -475,47 +566,77 @@
   }
   setInterval(tick, 300);
 
-  function drawFx(now) {
-    const mode = liveFx();
-    if (mode === 'none' || !videoEl || layer.hidden) { if (fxCanvas) fxCanvas.hidden = true; return; }
-    if (!fxCanvas) {
-      fxCanvas = document.createElement('canvas');
-      fxCanvas.className = 'mv-fx';
-      fx = window.VideoFX.create(fxCanvas);
-      if (!fx) { fxBroken = true; fxCanvas = null; applyLook(); return; }
-    }
-    if (fxCanvas.parentNode !== frameBox) frameBox.appendChild(fxCanvas);
-    const kick = audioEnv && audioEnv.active ? audioEnv.kick : Math.min(1, (beatFlash || 0) * 0.5);
-    const drawn = fx.render(videoEl, {
-      mode, time: now / 1000, kick,
-      bass: audioEnv && audioEnv.active ? audioEnv.bass || 0 : kick * 0.6,
-      drop: typeof dropFlash === 'number' ? Math.min(1, dropFlash) : 0,
-      // A build's effect tightens over the build, like its grade does.
-      amount: directedLook && directedLook === SECTION_LOOK.build ? Math.min(1, (now - directedAt) / 8000) : 0.5,
-      hue: typeof bgHue === 'number' ? bgHue : 0,
-    });
-    fxCanvas.hidden = !drawn;
+  /** The effect canvas, made on first use. False if WebGL is unavailable. */
+  function ensureFx() {
+    if (fxCanvas) return true;
+    if (fxBroken || !VFX()) return false;
+    fxCanvas = document.createElement('canvas');
+    fxCanvas.className = 'mv-fx';
+    fx = VFX().create(fxCanvas);
+    if (!fx) { fxBroken = true; fxCanvas = null; applyLook(); return false; }
+    return true;
   }
 
-  /* The kick punch, like the other engines get. */
-  function punch(now) {
-    if (window.VideoFX) drawFx(now || performance.now());
-    if (on && hasVideo() && !layer.hidden && typeof applyKickPunch === 'function') {
-      const k = audioEnv && audioEnv.active ? audioEnv.kick : Math.min(1, (beatFlash || 0) * 0.5);
-      const gain = directedLook ? directedLook.punch : 0.6;
-      applyKickPunch(layer, k * (reducedMotion ? Math.min(0.3, gain) : gain));
-      if (liveGrade() === 'song') tint.style.background = `hsl(${Math.round(bgHue)} 85% 50%)`;
+  /* Every frame: the plan from the beat clock, then the footage (a file) or
+     the overlay and the frame's movement (YouTube). */
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!on || !hasVideo() || layer.hidden || !VFX()) { if (fxCanvas) fxCanvas.hidden = true; return; }
+    const s = liveSetting();
+    if (!fxMemory) fxMemory = VFX().newMemory();
+    const env = audioEnv && audioEnv.active ? audioEnv : null;
+    const kick = env ? env.kick : Math.min(1, (beatFlash || 0) * 0.5);
+    const deck = localPath ? liveDeck() : null;
+    const f = VFX().plan(s, {
+      now, kick,
+      drop: typeof dropFlash === 'number' ? Math.min(1, dropFlash) : 0,
+      beatCount: typeof beatCount === 'number' ? beatCount : 0,
+      beatPhase: typeof beatPhase === 'number' ? beatPhase : 0,
+      beatPeriodMs: typeof beatPeriodMs === 'number' ? beatPeriodMs : 500,
+      section: sectionSerial,
+      reducedMotion: Boolean(typeof reducedMotion !== 'undefined' && reducedMotion),
+    }, fxMemory);
+    const q = { time: now / 1000, kick, bass: env ? env.bass || 0 : kick * 0.6, hue: typeof bgHue === 'number' ? bgHue : 0 };
+
+    if (localPath) {
+      // Multicam: a second deck only while cuts are asked for.
+      if (s.cuts) ensureDeckB(); else dropDeckB();
+      if (f.cut) cutDecks();
+      frameBox.style.transform = '';
+      if (!ensureFx()) { if (typeof applyKickPunch === 'function') applyKickPunch(layer, kick * s.punch); return; }
+      if (fxCanvas.parentNode !== frameBox) frameBox.appendChild(fxCanvas);
+      fxCanvas.classList.remove('mv-fx--overlay');
+      fxCanvas.hidden = !fx.render(deck, s, f, q);
+      if (layer._punch && layer._punch !== 1) { layer._punch = 1; layer.style.transform = ''; }
+      return;
     }
-    requestAnimationFrame(punch);
+
+    // YouTube: move the frame (punch, shake, whip) and draw the overlay on top.
+    // The frame carries the punch now, not the layer.
+    if (layer._punch && layer._punch !== 1) { layer._punch = 1; layer.style.transform = ''; }
+    const tx = (f.shakeX * 100).toFixed(2);
+    const ty = (-f.shakeY * 100).toFixed(2);
+    const whipX = f.whip ? (f.whipDir * f.whip * 12).toFixed(2) : 0;
+    frameBox.style.transform = `translate(${Number(tx) + Number(whipX)}%, ${ty}%) scale(${f.zoom.toFixed(4)})`;
+    const blur = f.whip ? ` blur(${(f.whip * 14).toFixed(1)}px)` : '';
+    const graded = VFX().cssGrade(s.grade, s.gradeAmt);
+    const want = `${graded}${blur}`.trim();
+    if (frameBox.style.filter !== want) { frameBox.style.transition = blur ? 'none' : 'filter 0.3s ease-in'; frameBox.style.filter = want; }
+    if (s.grade === 'song') tint.style.background = `hsl(${Math.round(bgHue)} 85% 50%)`;
+    const needsOverlay = s.letterbox || s.grain || s.vignette || f.flash || f.dip;
+    if (!needsOverlay || !ensureFx()) { if (fxCanvas) fxCanvas.hidden = true; return; }
+    if (fxCanvas.parentNode !== layer) layer.appendChild(fxCanvas);
+    fxCanvas.classList.add('mv-fx--overlay');
+    fxCanvas.hidden = !fx.renderOverlay(s, f, q);
   }
-  requestAnimationFrame(punch);
+  requestAnimationFrame(frame);
 
   /* ------------------------------------------------- following the song */
 
   window.addEventListener('director-scene', (e) => {
     const kind = e.detail && e.detail.kind;
     directedLook = kind ? SECTION_LOOK[kind] || SECTION_LOOK.verse : null;
-    directedAt = performance.now();
+    if (kind) sectionSerial += 1;
     applyLook();
   });
 
@@ -607,12 +728,85 @@
     offset = initialOffset(info.duration, (typeof durationMs === 'number' ? durationMs : 0) / 1000);
     showOffset(); remember(); lastSeekAt = 0;
   });
-  if (ui.grade) ui.grade.addEventListener('change', () => { grade = ui.grade.value in GRADES ? ui.grade.value : 'none'; write('musicVideoGrade', grade); applyLook(); });
-  if (ui.fx) ui.fx.addEventListener('change', () => {
-    fxPick = ui.fx.value === 'auto' || (window.VideoFX && window.VideoFX.MODES.includes(ui.fx.value)) ? ui.fx.value : 'auto';
-    write('musicVideoFx', fxPick);
+  /* ----------------------------------------------------- style + fine-tune */
+
+  /** Fill the pickers from video-fx.js's own tables, so they cannot drift. */
+  function buildEditUi() {
+    const V = VFX();
+    if (!V) return;
+    const fill = (sel, entries) => {
+      if (!sel || sel.options.length) return;
+      for (const [value, label] of entries) {
+        const o = document.createElement('option');
+        o.value = String(value);
+        o.textContent = label;
+        sel.appendChild(o);
+      }
+    };
+    fill(ui.style, [['auto', 'Auto (🎬 picks per section)'],
+      ...Object.entries(V.STYLES).map(([id, st]) => [id, st.name]), ['custom', 'Custom']]);
+    fill(editEl.grade, V.GRADES.map((g) => [g, V.GRADE_NAMES[g]]));
+    fill(editEl.letterbox, V.LETTERBOX.map((r) => [r, r ? `${r.toFixed(2)} : 1` : 'Off']));
+    fill(editEl.cuts, [[0, 'Off'], [1, 'Every bar'], [2, 'Every 2 bars'], [4, 'Every 4 bars']]);
+    fill(editEl.transition, V.TRANSITIONS.map((t) => [t, V.TRANSITION_NAMES[t]]));
+    fill(editEl.fx, V.MODES.map((m) => [m, V.MODE_NAMES[m]]));
+  }
+
+  /** Reflect the setting in force in the panel. */
+  function showEdit() {
+    const V = VFX();
+    if (!V || !ui.style) return;
+    buildEditUi();
+    ui.style.value = styleId;
+    const s = liveSetting();
+    for (const k of EDIT_KEYS) {
+      const el = editEl[k];
+      if (!el || !s) continue;
+      if (el.type === 'checkbox') el.checked = Boolean(s[k]);
+      else if (el.type === 'range') el.value = String(Math.round(s[k] * 100));
+      else el.value = String(s[k]);
+      el.disabled = Boolean(directedLook) || (PIXEL_ONLY.has(k) && !localPath);
+    }
+    if (ui.styleNote) {
+      ui.styleNote.textContent = directedLook
+        ? `🎬 ${V.STYLES[directedLook.style].name} for this section`
+        : '';
+    }
+    if (ui.editNote) {
+      ui.editNote.textContent = localPath
+        ? 'Everything runs on the footage itself.'
+        : 'On YouTube the grade is approximated and halation, chromatic aberration, stutter, freeze, cuts and effects are off — ⬇ Download or 📁 Open file for all of it.';
+    }
+  }
+
+  if (ui.style) ui.style.addEventListener('change', () => {
+    const V = VFX();
+    const v = ui.style.value;
+    if (v === 'custom') {
+      if (!custom) custom = { ...liveSetting() };
+    } else if (!(v === 'auto' || (V && V.STYLES[v]))) return;
+    styleId = v;
+    write('musicVideoStyle', styleId);
+    sectionSerial += 1; // show the new style's transition
     applyLook();
   });
+  for (const k of EDIT_KEYS) {
+    const el = editEl[k];
+    if (!el) continue;
+    el.addEventListener(el.type === 'range' ? 'input' : 'change', () => {
+      // Any change starts from what is on screen and makes it Custom.
+      const base = { ...liveSetting() };
+      if (el.type === 'checkbox') base[k] = el.checked;
+      else if (el.type === 'range') base[k] = Number(el.value) / 100;
+      else if (['letterbox', 'cuts'].includes(k)) base[k] = Number(el.value);
+      else base[k] = el.value;
+      custom = VFX().normalise(base);
+      styleId = 'custom';
+      write('musicVideoCustom', JSON.stringify(custom));
+      write('musicVideoStyle', styleId);
+      applyLook();
+    });
+  }
   if (ui.mix) ui.mix.addEventListener('change', () => { mix = ['full', 'soft', 'off'].includes(ui.mix.value) ? ui.mix.value : 'soft'; write('musicVideoMix', mix); applyLook(); });
 
   document.addEventListener('keydown', (e) => {
@@ -676,7 +870,8 @@
   /** The playing local video, for engines that sample its pixels; null when
       the video is YouTube's frame (unreadable) or not ready. */
   function frameSource() {
-    return on && videoEl && ready && videoEl.readyState >= 2 && !layer.hidden ? videoEl : null;
+    const v = videoEl && liveDeck();
+    return on && v && ready && v.readyState >= 2 && !layer.hidden ? v : null;
   }
 
   /* Settings → YouTube API key (youtube.rs reads it from the key store). */

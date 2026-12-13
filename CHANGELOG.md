@@ -7,6 +7,36 @@ All notable changes to Lyric Overlay. Versions follow [semantic versioning](http
 
 
 
+## 0.66.0 — 2026-12-13
+
+- **Setup wizard.** The first launch walks through performance, listening,
+  AI and offline models, and ⚙ Settings → **Run setup again** brings it back.
+  Performance is measured, not guessed: it times a heavy look on your machine
+  and recommends Best quality, Balanced or Battery saver. The AI step finds
+  Claude Code, GitHub Copilot (`gh models`), Gemini CLI, Antigravity and Ollama
+  on the computer, lets you pick and test one, and takes Gemini, Claude, Groq
+  or HuggingFace keys (until now only a HuggingFace key could be entered in the
+  app). Offline models download up front with progress bars, instead of the app
+  asking in the middle of a song.
+- **Music video, edited to the beat.** The sixteen toy effects (thermal, neon
+  halftone, tunnel...) are replaced by the tools editors actually use, stacked:
+  film grades (teal & orange, Kodak 2383, Fuji Eterna, bleach bypass,
+  cross-process, day for night, silver mono, warm vintage), grain, halation,
+  vignette, chromatic aberration, gate weave and letterbox bars, plus beat
+  edits: punch-ins, shake and flash frames on the drop, stutter fills, a freeze
+  frame, and multicam cuts every 1, 2 or 4 bars. A second deck of the same video
+  plays ahead or behind and swaps in on the downbeat, so cuts land on time. Each
+  section change gets a whip pan, zoom-through, flash, glitch or dip to black.
+  Eight one-click styles (Cinematic, 16mm film, Velocity edit, Hype, VHS, Noir,
+  Dreamy, Clean) set all of it, and Fine-tune opens every control. On YouTube,
+  where the video's pixels can't be read, the grade, punch, shake, letterbox,
+  grain and flashes still apply. Respects the OS reduce-motion setting.
+- **Real previews in ☰ Browse, for every look, from the start.** Each Overlay,
+  Shaders and Prism card shows a picture of the look itself, rendered from the
+  real engines reacting to music (`scripts/render-look-previews.mjs`), instead
+  of a coloured gradient until the look had been played. Mix and Remix show
+  four of the looks they rotate through.
+
 ## 0.65.0 — 2026-11-20
 
 - **Erase everything, in one click (well, two).** Settings → Privacy →

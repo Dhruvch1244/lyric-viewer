@@ -234,6 +234,17 @@ fn missing(model_dir: &Path, files: &[ModelFile]) -> Vec<(&'static str, u64)> {
     files.iter().filter(|f| !already_present(&model_dir.join(f.name), f)).map(|f| (f.name, f.size)).collect()
 }
 
+/// The files of a named model set — "speech", "diarization" or "isolation" —
+/// for the setup wizard's sizes (`setup.rs`). Empty for an unknown name.
+pub(crate) fn set_files(id: &str) -> &'static [ModelFile] {
+    match id {
+        "speech" => FILES,
+        "diarization" => DIARIZATION_FILES,
+        "isolation" => ISOLATION_FILES,
+        _ => &[],
+    }
+}
+
 pub(crate) fn missing_files(model_dir: &Path) -> Vec<(&'static str, u64)> {
     missing(model_dir, FILES)
 }

@@ -31,12 +31,19 @@
     Previews. MilkDrop renders each preview offscreen in its own renderer
     (milkdrop-frame.js). The other three engines draw straight into the live
     canvases and have no offscreen path, and building one per engine would put
-    three more renderers on the GPU that is drawing the visual. So a preview
-    here is a snapshot of the real thing: once a look has been on screen for
-    SETTLE_MS, the visible canvases are composited into a small JPEG and kept
-    in the same local thumbnail store MilkDrop uses (presets.rs thumbs/, keyed
-    `look:<family>:<key>`). Looks never shown keep their gradient until they
-    are. Lyrics are DOM, not canvas, so they never appear in a preview.
+    three more renderers on the GPU that is drawing the visual.
+
+    So every built-in look ships with a picture of itself: previews/, made by
+    scripts/render-look-previews.mjs from the real engines reacting to real
+    audio, and listed in previews/index.json. Those used to be gradients until
+    a look had been on screen once, which said nothing about the look.
+
+    The live snapshot below stays for what the shipped set cannot know about,
+    a shader dropped in after the build: once such a look has been on screen
+    for SETTLE_MS, the visible canvases are composited into a small JPEG and
+    kept in the thumbnail store MilkDrop uses (presets.rs thumbs/, keyed
+    `look:<family>:<key>`). Until then its card is plain, not a made-up colour.
+    Lyrics are DOM, not canvas, so they are in neither kind of preview.
   */
   const THUMB_W = 240;
   const THUMB_H = 135;
@@ -46,12 +53,22 @@
   const tries = new Map();    // thumb key -> blank captures so far
   const thumbKey = (fam, key) => `look:${fam}:${key}`;
 
+  /** family -> { look key -> path under previews/ }, once index.json is in. */
+  let shipped = {};
+  const shippedReady = fetch('previews/index.json')
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((j) => { shipped = j || {}; })
+    .catch(() => {});
+  const shippedFor = (fam, key) => (shipped[fam] && shipped[fam][key]) || null;
+
   function currentThumbKey() {
     const fam = window.VisualPresets && window.VisualPresets.familyOf(presetId);
-    if (fam === 'overlay') return thumbKey(fam, presetId);
-    if (fam === 'shaders') return thumbKey(fam, shaderPick || '__mix');
-    if (fam === 'prism') return thumbKey(fam, prismModeId);
-    return null; // MilkDrop has its own previews
+    let key = null;
+    if (fam === 'overlay') key = presetId;
+    else if (fam === 'shaders') key = shaderPick || '__mix';
+    else if (fam === 'prism') key = prismModeId;
+    if (key === null) return null; // MilkDrop has its own previews
+    return shippedFor(fam, key) ? null : thumbKey(fam, key); // already pictured
   }
 
   /** Composite the visible engine canvases, cover-cropped. Null if blank. */
@@ -98,14 +115,28 @@
     sw.style.background = `#000 center / cover no-repeat url("${url}")`;
   }
 
+  /* An <img loading=lazy> rather than a background: Prism alone has 576
+     cards, and only the ones scrolled into view should be decoded. */
+  function placeShipped(sw, path) {
+    const img = document.createElement('img');
+    img.className = 'looks__img';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.alt = '';
+    img.src = `previews/${path}`;
+    sw.appendChild(img);
+  }
+
   /** Swap stored previews into the built cards. */
   function loadThumbs() {
     if (!built || !window.player || !window.player.milkdropThumbs) return;
     const fam = built.family;
-    const want = built.cards.map((c) => thumbKey(fam, c.key)).filter((k) => !thumbs.has(k));
+    // Only the cards the shipped set has no picture for.
+    const bare = built.cards.filter((c) => !shippedFor(fam, c.key));
+    const want = bare.map((c) => thumbKey(fam, c.key)).filter((k) => !thumbs.has(k));
     const apply = () => {
       if (!built || built.family !== fam) return;
-      for (const c of built.cards) {
+      for (const c of bare) {
         const url = thumbs.get(thumbKey(fam, c.key));
         if (url) paintSwatch(c.sw, url);
       }
@@ -158,18 +189,12 @@
     });
   }, 1000);
 
-  /** A gradient for looks with no picture of their own, varied by position. */
-  const gradientFor = (i) => {
-    const h = (i * 47) % 360;
-    return `linear-gradient(135deg, hsl(${h} 80% 45%), hsl(${(h + 70) % 360} 85% 60%))`;
-  };
-
-  /** What this mode lists: { key, name, meta, swatch, selected, pick } */
+  /** What this mode lists: { key, name, meta, selected, pick } */
   function itemsFor(fam) {
     const VP = window.VisualPresets;
     if (fam === 'overlay') {
-      return VP.looksIn('overlay').map((p, i) => ({
-        key: p.id, name: p.name, meta: 'Overlay', swatch: gradientFor(i),
+      return VP.looksIn('overlay').map((p) => ({
+        key: p.id, name: p.name, meta: 'Overlay',
         selected: presetId === p.id,
         pick: () => chooseLook(p.id),
       }));
@@ -177,11 +202,11 @@
     if (fam === 'shaders') {
       const list = (window.ShaderFX ? window.ShaderFX.catalogue() : []).filter((c) => !c.library);
       return [{
-        key: '__mix', name: 'Mix', meta: `All ${list.length}, changing with the music`, swatch: 'linear-gradient(135deg, #ff1acc, #28e0ec, #ffd933)',
+        key: '__mix', name: 'Mix', meta: `All ${list.length}, changing with the music`,
         selected: presetId === 'shaders' && !shaderPick,
         pick: () => { setShaderPick(null); chooseLook('shaders'); },
-      }].concat(list.map((c, i) => ({
-        key: c.name, name: c.name, meta: c.credit || '', swatch: gradientFor(i + 3),
+      }].concat(list.map((c) => ({
+        key: c.name, name: c.name, meta: c.credit || '',
         selected: presetId === 'shaders' && shaderPick === c.name,
         pick: () => { setShaderPick(c.name); chooseLook('shaders'); },
       })));
@@ -191,11 +216,10 @@
       // Remix first, like Mix in Shaders: the way to have all of them.
       return [{
         key: L.REMIX_ID, name: 'Remix', meta: 'Morphs into a new mode on every drop and section',
-        swatch: 'conic-gradient(from 0deg, #ff4d4d, #ffe14d, #4dff88, #4db8ff, #c44dff, #ff4d4d)',
         selected: presetId === 'prism' && prismModeId === L.REMIX_ID,
         pick: () => { setPrismMode(L.REMIX_ID); chooseLook('prism'); },
       }].concat(L.MODES.map((m) => ({
-        key: m.id, name: m.name, meta: `${m.form} · ${m.warp}`, swatch: m.swatch,
+        key: m.id, name: m.name, meta: `${m.form} · ${m.warp}`,
         selected: presetId === 'prism' && prismModeId === m.id,
         pick: () => { setPrismMode(m.id); chooseLook('prism'); },
       })));
@@ -224,7 +248,8 @@
       card.setAttribute('aria-selected', String(it.selected));
       const sw = document.createElement('span');
       sw.className = 'looks__swatch';
-      sw.style.background = it.swatch;
+      const path = shippedFor(family, it.key);
+      if (path) placeShipped(sw, path);
       const name = document.createElement('span');
       name.className = 'looks__name';
       name.textContent = it.name;
@@ -286,6 +311,9 @@
     document.body.classList.add('show-cursor');
     // The shader catalogue loads on first use; list it once it is in.
     if (family === 'shaders' && window.ShaderFX) window.ShaderFX.ready().then(() => { refresh(); render(); });
+    // The first open can beat index.json: rebuild once it lands so the
+    // cards get their pictures.
+    if (!Object.keys(shipped).length) shippedReady.then(() => { if (!panel.hidden) { built = null; render(); } });
     refresh();
     render();
     const sel = grid.querySelector('[aria-selected="true"]');

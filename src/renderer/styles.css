@@ -3031,7 +3031,8 @@ html.webkitgtk * {
 .looks__card:hover,
 .looks__card:focus-visible { border-color: rgba(255, 255, 255, 0.45); }
 .looks__card[aria-selected="true"] { border-color: #28e0ec; box-shadow: 0 0 0 1px #28e0ec inset; }
-.looks__swatch { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: rgba(255, 255, 255, 0.08); }
+.looks__swatch { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.looks__img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .looks__name { font-weight: 600; font-size: 0.9em; }
 .looks__meta { opacity: 0.6; font-size: 0.75em; }
 
@@ -3062,6 +3063,20 @@ html.webkitgtk * {
   pointer-events: none;
 }
 .mv-frame canvas.mv-fx[hidden] { display: none; }
+/* The second multicam deck (music-video.js): decoding, never seen directly —
+   the effect canvas draws whichever deck is live. */
+.mv-frame video.mv-deck { opacity: 0; }
+/* On YouTube the effect canvas carries only the overlay (letterbox, grain,
+   vignette, flashes) and sits outside the moving frame, so the bars stay put
+   while the picture punches and shakes. */
+.mv-layer > canvas.mv-fx--overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.mv-layer > canvas.mv-fx--overlay[hidden] { display: none; }
 .mv-frame iframe {
   position: absolute;
   top: 50%;
@@ -3101,6 +3116,17 @@ body.mv-on.mv-mix-off #backdrop { opacity: 0; }
 .mvp__link { flex: 1 1 14rem; min-width: 0; }
 .mvp__source { opacity: 0.7; font-size: 0.85em; }
 .mvp__offset { min-width: 4.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.mvp__edit summary { cursor: pointer; opacity: 0.85; padding: 0.2rem 0; }
+.mvp__edit[open] summary { margin-bottom: 0.4rem; }
+.mvp__group {
+  display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0 0 0.5rem; padding: 0.5rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px;
+}
+.mvp__group legend { padding: 0 0.3rem; font-size: 0.8em; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; }
+.mvp__ctl { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.88em; }
+.mvp__ctl input[type="range"] { width: 7.5rem; accent-color: #9a6bff; }
+.mvp__ctl:has(:disabled) { opacity: 0.45; }
+.mvp { max-height: 86vh; overflow-y: auto; }
 
 /* 🎬 Director's cut veil (renderer.js playVeil). Opacity is animated with the
    Web Animations API; at rest it is fully transparent and takes no input.
@@ -3155,3 +3181,88 @@ select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+
+/* ------------------------------------------------------------ setup wizard
+   setup-wizard.js. The same surface as the welcome card, wider, with a
+   fixed footer so Back/Next never move between steps. */
+.setup {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+.setup[hidden] { display: none; }
+.setup__card {
+  display: flex;
+  flex-direction: column;
+  width: min(40rem, 92vw);
+  max-height: 88vh;
+  background: var(--chrome-surface);
+  border: 1px solid var(--chrome-border);
+  border-radius: 16px;
+  backdrop-filter: blur(24px);
+  box-shadow: 0 12px 48px -16px rgba(0, 0, 0, 0.5);
+  /* Not welcome-in: that one ends at translate(-50%, -50%), the welcome
+     card's centring, and would throw this grid-centred card up and left. */
+  animation: setup-in 320ms ease both;
+}
+@keyframes setup-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .setup__card { animation: none; } }
+.setup__head { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem 0.4rem; }
+.setup__brand { font-size: 0.78em; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
+.setup__dots { display: flex; gap: 6px; }
+.setup__dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); transition: background 0.2s, transform 0.2s; }
+.setup__dot.is-done { background: rgba(154, 107, 255, 0.55); }
+.setup__dot.is-on { background: #9a6bff; transform: scale(1.3); }
+.setup__step { padding: 0.4rem 1.5rem 0.6rem; overflow-y: auto; }
+.setup__step[hidden] { display: none; }
+.setup__title { margin: 0.2rem 0 0.5rem; font-size: 1.35rem; }
+.setup__lede { margin: 0 0 0.8rem; line-height: 1.5; opacity: 0.9; }
+.setup__note { font-size: 0.85em; opacity: 0.72; }
+.setup__list { margin: 0 0 0.8rem; padding-left: 1.2rem; line-height: 1.7; }
+.setup__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
+.setup__toggle { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.8rem; }
+.setup__foot { display: flex; align-items: center; gap: 0.5rem; padding: 0.8rem 1.5rem 1.1rem; border-top: 1px solid var(--chrome-border); }
+.setup__spacer { flex: 1; }
+
+.setup__choices { display: grid; gap: 0.5rem; margin: 0.6rem 0; }
+.setup__choice {
+  display: flex; flex-direction: column; gap: 0.15rem; text-align: left; padding: 0.7rem 0.9rem;
+  color: inherit; font: inherit; background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--chrome-border); border-radius: 10px; cursor: pointer;
+}
+.setup__choice span { font-size: 0.86em; opacity: 0.75; }
+.setup__choice[aria-pressed="true"] { border-color: #9a6bff; background: rgba(154, 107, 255, 0.14); }
+
+.setup__clis { display: grid; gap: 0.5rem; margin: 0.5rem 0; }
+.setup__cli { padding: 0.6rem 0.8rem; border: 1px solid var(--chrome-border); border-radius: 10px; background: rgba(255, 255, 255, 0.03); }
+.setup__cli.is-missing { opacity: 0.8; }
+.setup__cli-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.setup__tag { font-size: 0.75em; padding: 0.1rem 0.5rem; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+.setup__cli:not(.is-missing) .setup__tag { background: rgba(80, 220, 140, 0.18); }
+.setup__cmd { padding: 0.25rem 0.5rem; border-radius: 6px; background: rgba(0, 0, 0, 0.35); font-size: 0.82em; user-select: all; overflow-wrap: anywhere; }
+.setup__more summary { cursor: pointer; margin: 0.6rem 0 0.3rem; opacity: 0.85; }
+.setup__keys { display: grid; gap: 0.45rem; }
+.setup__key { display: grid; grid-template-columns: 9rem 1fr auto; grid-template-areas: "label input save" ". note note"; gap: 0.2rem 0.5rem; align-items: center; }
+.setup__key-label { grid-area: label; font-size: 0.9em; }
+.setup__key .keybox__input { grid-area: input; min-width: 0; }
+.setup__key .chip { grid-area: save; }
+.setup__key .setup__note { grid-area: note; }
+
+.setup__models { display: grid; gap: 0.45rem; margin: 0.4rem 0 0.6rem; }
+.setup__model {
+  display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "box text size" "bar bar bar";
+  gap: 0.25rem 0.7rem; align-items: center; padding: 0.55rem 0.8rem;
+  border: 1px solid var(--chrome-border); border-radius: 10px; background: rgba(255, 255, 255, 0.03);
+}
+.setup__model input { grid-area: box; }
+.setup__model-text { grid-area: text; display: flex; flex-direction: column; }
+.setup__model-text span { font-size: 0.84em; opacity: 0.72; }
+.setup__size { grid-area: size; font-size: 0.85em; opacity: 0.8; white-space: nowrap; }
+.setup__bar { grid-area: bar; width: 100%; height: 6px; accent-color: #9a6bff; }
+.setup__bar[hidden] { display: none; }
