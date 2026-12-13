@@ -34,7 +34,7 @@
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "author": { "@type": "Person", "name": "Dhruv Choudhary" },
   "downloadUrl": "https://github.com/Dhruvch1244/lyric-viewer/releases/latest",
-  "softwareVersion": "0.58.0"
+  "softwareVersion": "0.65.0"
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -244,12 +244,12 @@
   @media(max-width:900px){.gal-grid{grid-template-columns:1fr 1fr;}}
   @media(max-width:560px){.gal-grid{grid-template-columns:1fr;}}
   .gal-card{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--panel);}
-  .gal-card img{display:block;width:100%;aspect-ratio:1424/745;object-fit:cover;transition:transform .5s ease;}
+  .gal-card img{display:block;width:100%;height:auto;aspect-ratio:1424/745;object-fit:cover;transition:transform .5s ease;}
   .gal-card:hover img{transform:scale(1.045);}
-  .gal-tag{position:absolute;left:14px;bottom:14px;right:14px;}
+  .gal-tag{padding:14px 16px 16px;border-top:1px solid var(--line);}
   .gal-tag b{display:block;font-family:var(--disp);font-weight:400;font-size:20px;letter-spacing:.03em;text-transform:uppercase;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.7);}
   .gal-tag span{display:block;font-size:12.5px;color:#E7E2EF;text-shadow:0 1px 8px rgba(0,0,0,.8);margin-top:2px;}
-  .gal-card::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,0) 46%);pointer-events:none;}
+  /* The label sits under the screenshot: over it, it fought the lyric line in every shot. */
 
   /* footer */
   footer{border-top:1px solid var(--line);padding:46px 0;}
@@ -345,7 +345,7 @@
   <div class="hero-scrim"></div>
   <div class="hero-content">
     <div class="wrap">
-      <p class="eyebrow"><span class="tick">◆</span> &nbsp;Windows &nbsp;·&nbsp; Free &nbsp;·&nbsp; Beat-reactive</p>
+      <p class="eyebrow"><span class="tick">◆</span> &nbsp;Windows &nbsp;·&nbsp; Linux &nbsp;·&nbsp; Free &nbsp;·&nbsp; Beat-reactive</p>
       <h1>Lyric<br><span class="ov">Overlay</span></h1>
       <p class="lede">Turn <b>whatever you're already playing</b> into a show — beat-synced lyrics and a live visualizer that move with your system audio.</p>
       <div class="cta-row">
@@ -360,8 +360,8 @@
 <!-- ================= MARQUEE ================= -->
 <div class="marq" aria-hidden="true">
   <div class="marq-track">
-    <span>Synced lyrics</span><span>MilkDrop visuals</span><span>Auto-transcribe</span><span>Translate</span><span>Wallpaper mode</span><span>No setup</span>
-    <span>Synced lyrics</span><span>MilkDrop visuals</span><span>Auto-transcribe</span><span>Translate</span><span>Wallpaper mode</span><span>No setup</span>
+    <span>Synced lyrics</span><span>MilkDrop visuals</span><span>🎬 Director</span><span>Music video</span><span>Cover in motion</span><span>Auto-transcribe</span><span>Translate</span><span>Wallpaper mode</span><span>No setup</span>
+    <span>Synced lyrics</span><span>MilkDrop visuals</span><span>🎬 Director</span><span>Music video</span><span>Cover in motion</span><span>Auto-transcribe</span><span>Translate</span><span>Wallpaper mode</span><span>No setup</span>
   </div>
 </div>
 
@@ -392,11 +392,31 @@
     <div class="gal-head">
       <div>
         <p class="sec-label">// See it</p>
-        <h2 class="sec-title">Nine looks.<br><span class="fade">One song.</span></h2>
+        <h2 class="sec-title">Every song.<br><span class="fade">Its own look.</span></h2>
       </div>
-      <p>Each song picks its own preset, and you can pin one to a track — on top of 1,755 MilkDrop presets and twenty GPU shader scenes, from 360° laser shows to a spectrum reactor, and cover looks that fly into the album art. A few of the app's own:</p>
+      <p>Each song picks its own look, and you can pin one to a track: fourteen of the app's own, 1,755 MilkDrop presets, 34 GPU shaders and 576 Prism modes. Press 🎬 and the look follows the song, section by section. A few of them:</p>
     </div>
     <div class="gal-grid">
+      <div class="gal-card">
+        <img src="assets/screenshots/08-cover-glass.jpg" alt="Cover Glass look — the album cover, rounded and sharp, over a soft flowing wash of its own colours" loading="lazy" width="1424" height="745">
+        <div class="gal-tag"><b>Cover Glass</b><span>The cover over a flowing wash of its own colours, breathing with the beat</span></div>
+      </div>
+      <div class="gal-card">
+        <img src="assets/screenshots/09-cover-earth.jpg" alt="Cover Earth look — the camera diving endlessly into the album art" loading="lazy" width="1424" height="745">
+        <div class="gal-tag"><b>Cover Earth</b><span>Dives endlessly into the album art, then pulls back out on the drop</span></div>
+      </div>
+      <div class="gal-card">
+        <img src="assets/screenshots/11-studio.jpg" alt="Studio look — the song drawn as a live FL Studio-style session with channel rack and mixer" loading="lazy" width="1424" height="745">
+        <div class="gal-tag"><b>Studio</b><span>Your song as a live studio session: playlist, channel rack, mixer</span></div>
+      </div>
+      <div class="gal-card">
+        <img src="assets/screenshots/10-cover-3d.jpg" alt="Cover 3D look — the cover art as a lit relief in front of its own blurred copy" loading="lazy" width="1424" height="745">
+        <div class="gal-tag"><b>Cover 3D</b><span>The cover as a lit relief that tilts and glows with the kick</span></div>
+      </div>
+      <div class="gal-card">
+        <img src="assets/screenshots/12-milkdrop.jpg" alt="MilkDrop look — a full-screen MilkDrop preset behind synced lyrics" loading="lazy" width="1424" height="745">
+        <div class="gal-tag"><b>MilkDrop</b><span>1,755 real MilkDrop presets, browsable with a preview of each</span></div>
+      </div>
       <div class="gal-card">
         <img src="assets/screenshots/04-wormhole.jpg" alt="Wormhole preset — a twisting tunnel flying toward the camera, constricting before a drop" loading="lazy" width="1424" height="745">
         <div class="gal-tag"><b>Wormhole</b><span>Winds up in the seconds before a drop it already knows is coming</span></div>
@@ -406,16 +426,8 @@
         <div class="gal-tag"><b>Vinyl</b><span>Cover art on a deck, turning one revolution every four beats</span></div>
       </div>
       <div class="gal-card">
-        <img src="assets/screenshots/02-heatmap.jpg" alt="Heatmap preset — the shape of the song along the bottom edge" loading="lazy" width="1424" height="745">
-        <div class="gal-tag"><b>Heatmap</b><span>The shape of the song, learned by listening and remembered</span></div>
-      </div>
-      <div class="gal-card">
         <img src="assets/screenshots/05-stage.jpg" alt="Stage preset — pixel-art artist dancers on a lit floor with spotlights punching on the kick" loading="lazy" width="1424" height="745">
         <div class="gal-tag"><b>Stage</b><span>A lit floor, spotlights on the kick, the troupe pushed forward</span></div>
-      </div>
-      <div class="gal-card">
-        <img src="assets/screenshots/07-ghost.jpg" alt="Ghost preset — just the lyrics over the live GPU cloud, no other layers" loading="lazy" width="1424" height="745">
-        <div class="gal-tag"><b>Ghost</b><span>Just the words and the cloud — cuts CPU rendering by ~95%</span></div>
       </div>
       <div class="gal-card">
         <img src="assets/screenshots/01-liquid.jpg" alt="Liquid preset — the signature swirling GPU field behind synced lyrics" loading="lazy" width="1424" height="745">
@@ -526,6 +538,24 @@
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#9A6BFF" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></div>
         <h3>Updates itself</h3>
         <p>New releases arrive in the background, signature-checked, and install with one restart — never an uninstall. On Arch it goes through pacman, so the package stays yours.</p>
+      </div>
+      <div class="feat">
+        <span class="idx">16</span>
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#28E0EC" stroke-width="2" stroke-linecap="round"><path d="M4 9h16v10H4zM4 9l3-5h13l-3 5M9 4l-2 5M14 4l-2 5"/></svg></div>
+        <h3>🎬 The Director</h3>
+        <p>Press D and the look follows the song from its first play: it reads the sections as you hear them, cuts on the bar line, and covers every switch — a white hit into a drop, a dip to black into a quiet part.</p>
+      </div>
+      <div class="feat">
+        <span class="idx">17</span>
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#FF2E7E" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></div>
+        <h3>Four modes, one browser</h3>
+        <p>Overlay, MilkDrop, Shaders and Prism, each with a browser that shows a real snapshot of every look once it has been on screen. Studio draws the song as a live FL Studio-style session.</p>
+      </div>
+      <div class="feat">
+        <span class="idx">18</span>
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#9A6BFF" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Private by default</h3>
+        <p>Erase everything in Settings wipes every cache, key and history in one go. Opt-in crash reports have your name, home folder and song file names stripped before they leave the machine.</p>
       </div>
     </div>
   </div>
