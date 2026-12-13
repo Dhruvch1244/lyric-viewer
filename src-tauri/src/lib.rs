@@ -53,6 +53,7 @@ mod models;
 mod mood;
 mod netease;
 mod presets;
+mod setup;
 mod stats;
 mod wiki;
 mod video;
@@ -250,6 +251,8 @@ pub fn run() {
             commands::misc::milkdrop_thumb_clear,
             commands::misc::clear_listening_history,
             erase::erase_all_local_data,
+            setup::setup_status,
+            setup::setup_download_models,
             commands::misc::get_song_info,
             commands::misc::get_similar_songs,
             commands::prefs::set_api_key,

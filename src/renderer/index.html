@@ -501,6 +501,12 @@
         </div>
 
         <div class="keybox__local">
+          <span class="keybox__label">Performance, AI and offline models in one go</span>
+          <button id="keybox-setup" class="chip" type="button"
+                  title="The first-run setup: measure performance, connect an AI, download models">✨ Run setup again</button>
+        </div>
+
+        <div class="keybox__local">
           <span class="keybox__label">What the app sends, and where</span>
           <button id="keybox-privacy" class="chip" type="button"
                   title="Open the privacy policy in your browser">🔒 Privacy policy</button>
@@ -676,40 +682,10 @@
           <button id="mv-auto" class="chip" type="button" title="Guess the offset from the video's length again">Auto</button>
         </div>
         <div class="mvp__row">
-          <span class="keybox__label">Grade</span>
-          <select id="mv-grade" class="chip">
-            <option value="neon">Neon</option>
-            <option value="ultra">Ultra neon</option>
-            <option value="cyber">Cyber (pink/cyan)</option>
-            <option value="acid">Acid</option>
-            <option value="sunset">Sunset</option>
-            <option value="negative">Neon negative</option>
-            <option value="song">Song colours</option>
-            <option value="noir">Noir</option>
-            <option value="dream">Dream</option>
-            <option value="vhs">VHS</option>
-            <option value="none">None</option>
-          </select>
-          <span class="keybox__label">Effect</span>
-          <select id="mv-fx" class="chip">
-            <option value="auto">Auto (with 🎬)</option>
-            <option value="none">None</option>
-            <option value="kaleido">Kaleido</option>
-            <option value="split">RGB split</option>
-            <option value="mosaic">Mosaic</option>
-            <option value="edges">Neon edges</option>
-            <option value="mirror">Mirror</option>
-            <option value="neonglow">Neon glow</option>
-            <option value="halftone">Neon halftone</option>
-            <option value="glitch">Glitch</option>
-            <option value="zoomblur">Zoom rush</option>
-            <option value="tunnel">Tunnel</option>
-            <option value="dive">Dive (endless zoom)</option>
-            <option value="thermal">Thermal</option>
-            <option value="echo">Echo trails</option>
-            <option value="timewarp">Time warp</option>
-            <option value="mosh">Datamosh</option>
-          </select>
+          <span class="keybox__label">Style</span>
+          <!-- Options come from video-fx.js (STYLES), filled by music-video.js. -->
+          <select id="mv-style" class="chip" title="A finished edit: grade, film finish, beat edits and transitions together"></select>
+          <span id="mv-style-note" class="mvp__source"></span>
           <span class="keybox__label">Visuals</span>
           <select id="mv-mix" class="chip">
             <option value="soft">Soft on top</option>
@@ -717,6 +693,38 @@
             <option value="off">Video only</option>
           </select>
         </div>
+        <details id="mv-edit" class="mvp__edit">
+          <summary>Fine-tune — changing anything makes the style Custom</summary>
+          <p id="mv-edit-note" class="keybox__note"></p>
+          <fieldset class="mvp__group">
+            <legend>Grade</legend>
+            <label class="mvp__ctl">Look <select id="mv-e-grade" class="chip"></select></label>
+            <label class="mvp__ctl">Strength <input id="mv-e-gradeAmt" type="range" min="0" max="100" step="1" /></label>
+          </fieldset>
+          <fieldset class="mvp__group">
+            <legend>Finish</legend>
+            <label class="mvp__ctl">Grain <input id="mv-e-grain" type="range" min="0" max="100" step="1" /></label>
+            <label class="mvp__ctl" title="Film's red glow around highlights">Halation <input id="mv-e-halation" type="range" min="0" max="100" step="1" /></label>
+            <label class="mvp__ctl">Vignette <input id="mv-e-vignette" type="range" min="0" max="100" step="1" /></label>
+            <label class="mvp__ctl" title="Red and blue fringes toward the edges, more on the kick">Chromatic <input id="mv-e-chroma" type="range" min="0" max="100" step="1" /></label>
+            <label class="mvp__ctl" title="The frame drifting slightly, like film in a projector gate">Gate weave <input id="mv-e-weave" type="range" min="0" max="100" step="1" /></label>
+            <label class="mvp__ctl">Letterbox <select id="mv-e-letterbox" class="chip"></select></label>
+          </fieldset>
+          <fieldset class="mvp__group">
+            <legend>Beat edits</legend>
+            <label class="mvp__ctl" title="Zoom in on every kick, harder on the drop">Punch-in <input id="mv-e-punch" type="range" min="0" max="100" step="1" /></label>
+            <label class="mvp__ctl" title="Camera shake for a beat after the drop">Shake <input id="mv-e-shake" type="range" min="0" max="100" step="1" /></label>
+            <label class="mvp__ctl" title="White flash frames on the drop, a light tick on each bar">Flash frames <input id="mv-e-flash" type="range" min="0" max="100" step="1" /></label>
+            <label class="mvp__ctl" title="Beat-repeat: the last beat of every 4th bar loops a slice of itself">Stutter <input id="mv-e-stutter" type="range" min="0" max="100" step="1" /></label>
+            <label class="mvp__ctl" title="Hold the frame for one beat when the drop lands">Freeze on drop <input id="mv-e-freeze" type="checkbox" /></label>
+            <label class="mvp__ctl" title="Cut between two points in the video on the downbeat, like a multicam edit">Cuts <select id="mv-e-cuts" class="chip"></select></label>
+          </fieldset>
+          <fieldset class="mvp__group">
+            <legend>Section changes and effect</legend>
+            <label class="mvp__ctl">Transition <select id="mv-e-transition" class="chip"></select></label>
+            <label class="mvp__ctl">Effect <select id="mv-e-fx" class="chip"></select></label>
+          </fieldset>
+        </details>
         <p class="keybox__note">YouTube's own player, muted, kept in time with what you're listening to — nothing is downloaded.
           If the video runs ahead or behind, nudge it with [ and ]; the fix is remembered for the song.</p>
       </div>
@@ -870,6 +878,91 @@
          it at all. One dismissible card, once per install, naming the chips
          that are not self-evident and the two hotkeys. Deliberately NOT a
          tour: anything longer gets dismissed unread. -->
+    <!-- Setup wizard (setup-wizard.js): the first run, and Settings → Run
+         setup again. Each step drives an existing control or command. -->
+    <section id="setup" class="setup" hidden role="dialog" aria-modal="true" aria-label="Setup">
+      <div class="setup__card">
+        <header class="setup__head">
+          <span class="setup__brand">Lyric Overlay · setup</span>
+          <span id="setup-dots" class="setup__dots" aria-hidden="true"></span>
+        </header>
+
+        <div class="setup__step" data-step="welcome" data-title="Welcome">
+          <h2 class="setup__title">Let's get it set up</h2>
+          <p class="setup__lede">Play something in any app — Spotify, YouTube, anything — and the words follow, over visuals that move with the music.
+            Two minutes here picks the right settings for this computer, connects an AI for translation, and fetches the offline models now instead of mid-song.</p>
+          <ul class="setup__list">
+            <li><b>Performance</b> — measured on this machine, not guessed</li>
+            <li><b>AI</b> — Claude, GitHub Copilot, Gemini, Antigravity or Ollama if you have them, or a free API key</li>
+            <li><b>Offline models</b> — lyrics for songs no site has, Hindi script, who's singing</li>
+          </ul>
+          <p class="setup__note">Every step can be skipped and changed later in ⚙ Settings.</p>
+        </div>
+
+        <div class="setup__step" data-step="perf" data-title="Performance" hidden>
+          <h2 class="setup__title">Performance</h2>
+          <p class="setup__lede">The app times a heavy look on this computer and recommends a profile.</p>
+          <p id="setup-perf-result" class="setup__note" role="status"></p>
+          <div id="setup-profiles" class="setup__choices"></div>
+          <button id="setup-perf-run" class="chip chip--muted" type="button">Measure again</button>
+        </div>
+
+        <div class="setup__step" data-step="listen" data-title="Listening" hidden>
+          <h2 class="setup__title">Let it hear the music</h2>
+          <p class="setup__lede">With listening on, the app reads the system's audio output — never the microphone — so the visuals hit on the kick and see the drop coming.
+            Nothing is recorded or sent anywhere.</p>
+          <div class="setup__row">
+            <button id="setup-audio" class="chip" type="button" data-autofocus>♫ Turn on listening</button>
+            <span id="setup-audio-note" class="setup__note"></span>
+          </div>
+          <label class="setup__toggle"><input id="setup-autostart" type="checkbox" /> Start with the computer, quietly in the tray</label>
+        </div>
+
+        <div class="setup__step" data-step="ai" data-title="AI" hidden>
+          <h2 class="setup__title">AI for translation and more</h2>
+          <p class="setup__lede">Translation, Hindi/Urdu transliteration, song mood and who-sings-which-line use an AI model.
+            Use one you already have on this computer, or paste a key.</p>
+          <p id="setup-ai-status" class="setup__note" role="status"></p>
+          <div id="setup-clis" class="setup__clis"></div>
+          <button id="setup-ai-recheck" class="chip chip--muted" type="button">Check again</button>
+          <details class="setup__more">
+            <summary>Or use a cloud API key</summary>
+            <div id="setup-keys" class="setup__keys"></div>
+          </details>
+          <p class="setup__note">Keys are stored on this computer only. Song lines are sent to the provider you choose, nothing else.</p>
+        </div>
+
+        <div class="setup__step" data-step="models" data-title="Offline models" hidden>
+          <h2 class="setup__title">Offline models</h2>
+          <p class="setup__lede">These run on this computer. Downloading now means the app never stops a song to ask.</p>
+          <div id="setup-models" class="setup__models"></div>
+          <div class="setup__row">
+            <button id="setup-models-go" class="chip" type="button">Download selected</button>
+            <span class="setup__note">Keeps going in the background if you move on.</span>
+          </div>
+        </div>
+
+        <div class="setup__step" data-step="extras" data-title="Extras" hidden>
+          <h2 class="setup__title">Optional extras</h2>
+          <p class="setup__lede">Both are free and both are optional.</p>
+          <div id="setup-extra-keys" class="setup__keys"></div>
+        </div>
+
+        <div class="setup__step" data-step="done" data-title="Done" hidden>
+          <h2 class="setup__title">All set</h2>
+          <ul id="setup-summary" class="setup__list"></ul>
+          <p class="setup__lede">Play a song. Move the mouse for the controls along the bottom; ⚙ Settings → <b>Run setup again</b> brings this back.</p>
+        </div>
+
+        <footer class="setup__foot">
+          <button id="setup-skip" class="chip chip--muted" type="button">Skip setup</button>
+          <span class="setup__spacer"></span>
+          <button id="setup-back" class="chip chip--muted" type="button">Back</button>
+          <button id="setup-next" class="chip chip--recommended" type="button">Next</button>
+        </footer>
+      </div>
+    </section>
+
     <section id="welcome" class="welcome" hidden role="dialog" aria-modal="true" aria-label="Welcome">
       <h2 class="welcome__title">Lyric Overlay</h2>
       <p class="welcome__lede">
@@ -901,6 +994,8 @@
       <p class="welcome__lede">Thanks for keeping it running. Here's what changed:</p>
       <ul id="whatsnew-list" class="welcome__keys"></ul>
       <div class="welcome__row">
+        <!-- Shown only to an install that has never run setup (setup-wizard.js). -->
+        <button id="whatsnew-setup" class="chip chip--recommended" type="button" hidden>✨ Run setup</button>
         <button id="whatsnew-close" class="chip" type="button">Nice, got it</button>
       </div>
     </section>
@@ -1028,5 +1123,6 @@
     <script src="video-fx.js"></script>
     <script src="music-video.js"></script>
     <script src="onboarding-cards.js"></script>
+    <script src="setup-wizard.js"></script>
   </body>
 </html>

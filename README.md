@@ -7,6 +7,24 @@ music video or the Spotify UI. Or open your own files and let it play them.
 
 ![Synced lyrics over the live GPU field, with per-word emphasis](docs/img/01-liquid.jpg)
 
+## Setup
+
+The first launch opens a short setup, and ⚙ Settings → **Run setup again**
+brings it back. Every step can be skipped:
+
+1. **Performance** — times a heavy look on your machine and recommends Best
+   quality, Balanced or Battery saver (frame-rate cap, MilkDrop resolution, Lite
+   mode), based on that measurement rather than the GPU's name.
+2. **Listening** — turns on system-audio capture, so the visuals react to the
+   music, and optionally starts the app with the computer.
+3. **AI** — finds Claude Code, GitHub Copilot (`gh models`), Gemini CLI,
+   Antigravity and Ollama on your computer, uses the one you pick and can test
+   it, or takes a Gemini, Claude, Groq or HuggingFace API key.
+4. **Offline models** — downloads speech recognition, the Hindi script pack,
+   singer detection and vocal isolation up front, with progress bars, instead
+   of the app asking in the middle of a song.
+5. **Extras** — YouTube and AcoustID keys.
+
 ## Looks
 
 Each song picks its own look, and you can pin one to a track. Nine presets; a
@@ -288,25 +306,52 @@ Timestamp accuracy is also improved at the source: the poller reports how *old* 
 position reading is (`stalenessMs`), and the Rust backend projects forward from that
 rather than trusting a value that may be seconds stale.
 
-## ▶ Music video effects
+## ▶ Music video: edited to the beat
 
-A downloaded or linked video's pixels can be read, so the shaders work on the
-footage itself (YouTube's player is a cross-origin frame and cannot be). The
-panel's **Grade** colours it (Neon, Ultra neon, Cyber, Acid, Sunset, Neon
-negative, Song colours, Noir, Dream, VHS) and **Effect** reshapes it:
+The ▶ Video panel cuts the song's video the way an editor would, not with
+toy filters. Pick a **Style**, a finished edit:
 
-- **Per frame:** Neon glow, Neon halftone, Neon edges, Glitch, RGB split,
-  Zoom rush, Tunnel, Dive (an endless zoom into the video), Kaleido, Mosaic,
-  Mirror, Thermal.
-- **Across frames** — only possible because the video is on disk: **Echo
-  trails** (each frame drawn over a zooming, turning copy of the last, the VJ
-  feedback loop), **Time warp** (slit-scan: every row shows a different moment
-  of the last second, from a 24-frame history), **Datamosh** (old pixels slide
-  along the motion and only refresh where the video changes).
+| Style | What it does |
+| --- | --- |
+| Cinematic | Teal & orange grade, 2.39:1 letterbox, light grain and halation, dip-to-black between sections |
+| 16mm film | Kodak print grade, heavy grain, halation, gate weave, 1.85:1, flash between sections |
+| Velocity edit | Punch-ins on every kick, shake and a flash frame on the drop, a freeze frame, stutter fills, multicam cuts every bar, whip pans |
+| Hype | Cross-processed, RGB split, hard shake and flashes, cuts every 2 bars, glitch transitions |
+| VHS camcorder | Warm faded grade, chroma bleed, tracking glitches |
+| Noir | Silver mono, deep vignette, 2.39:1, freeze on the drop |
+| Dreamy | Fuji Eterna grade, strong halation, echo trails, zoom-through transitions |
+| Clean | The footage as it is, with a light punch-in |
 
-With 🎬 Director on, **Auto** picks per section: dreamy intro, Zoom rush
-through a build, Neon glow on the drop, Neon edges in a break, Echo trails on
-the way out.
+**Auto** uses Cinematic, and with 🎬 Director on it picks per section: Dreamy in
+the intro, Cinematic in verses, Velocity edit through a build, Hype on the drop,
+Noir in a break.
+
+**Fine-tune** opens every control, and changing any of them makes the style
+Custom:
+
+- **Grade** — Teal & orange, Kodak 2383 print, Fuji Eterna, Bleach bypass,
+  Cross-process, Day for night, Silver mono, Warm vintage, Punchy, Song colours,
+  each with a strength.
+- **Finish** — grain, halation (film's red glow around highlights), vignette,
+  chromatic aberration, gate weave, letterbox (1.85, 2.39 or 2.76:1).
+- **Beat edits** — punch-in, shake, flash frames, stutter (the last beat of every
+  4th bar loops a slice of itself), freeze on the drop, and **cuts every 1, 2 or
+  4 bars**. Cuts are multicam: a second deck of the same video plays some bars
+  ahead or behind, and the two swap on the downbeat, so a cut is never late
+  waiting for a seek.
+- **Section changes** — straight cut, whip pan, zoom through, flash, glitch or
+  dip to black.
+- **Effect** — RGB split, echo trails, datamosh, slit-scan, mirror, glitch, or a
+  time-offset split screen.
+
+A downloaded or linked video gets all of it, because its pixels can be read.
+YouTube's player is a cross-origin frame whose pixels can't be read, so there the
+grade is the nearest CSS filter, the frame itself moves for punch, shake and
+whips, and letterbox, grain, vignette and flashes are drawn on top. Halation,
+chromatic aberration, stutter, freeze, cuts and effects need a file (⬇ Download
+or 📁 Open file).
+
+With the OS "reduce motion" setting on, flashes, shake, whips and stutter are off.
 
 ## Hindi / Punjabi
 

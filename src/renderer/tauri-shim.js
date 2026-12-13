@@ -126,6 +126,9 @@
     setScript: (script) => call('set_script', { script }),
     /* The offline Hindi pack (hindi.rs): status, start a download (progress
        arrives through onHindiPack), remove. */
+    setupStatus: () => call('setup_status', {}, null),
+    setupDownloadModels: (ids) => call('setup_download_models', { ids }, { started: [] }),
+    onSetupModel: (cb) => on('setup-model', cb),
     hindiPackStatus: () => call('hindi_pack_status', {}, { installed: false, downloadBytes: 0 }),
     hindiPackDownload: () => call('hindi_pack_download', {}, false),
     hindiPackRemove: () => call('hindi_pack_remove', {}, false),
