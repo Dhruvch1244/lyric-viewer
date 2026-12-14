@@ -414,7 +414,9 @@ the leak.
   be done by hand (the Store API can only update an app that's already live,
   see docs/MICROSOFT-STORE.md). So "Microsoft Store — Coming soon" on the
   website is accurate, not stale copy — worth flagging since it's easy to
-  assume automation this thorough means it's already done.
+  assume automation this thorough means it's already done. **Re-checked
+  2026-12-14 against the v0.66.0 run: still true.** The MSIX builds; the
+  secrets are still absent; the first manual submission is still the gate.
 
 ---
 

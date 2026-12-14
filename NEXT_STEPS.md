@@ -9,7 +9,55 @@ happened, profile before optimising) are still exactly right, even where the
 specific bug they came from is gone. Treat file-and-line references below as
 Electron-era unless a section explicitly says otherwise.
 
-## Current as of v0.49.0 — 2026-08-25
+## Current as of v0.66.0 — 2026-12-14
+
+Read this first. The v0.49.0 section below is still accurate history; this
+section supersedes its "Actually open" list. Seventeen releases landed in
+between (Linux support, offline Hindi, the four-mode look browser with Prism,
+music video + Director, Studio, privacy hardening, the setup wizard): see
+`CHANGELOG.md` for what each one did. This is the cold-start pickup list.
+
+### Closed in this pass (2026-12-14)
+
+- **Translation no longer fails a whole song over one bad batch.** Found
+  sitting on an unmerged August branch
+  (`claude/hindi-songs-english-lyrics-2yoj66`) and never landed: when the model
+  answered one 50-line batch with the wrong line count (seen for real on an
+  all-English chorus inside a Hindi song), `translate.rs` returned `Err` for
+  the entire song. It now contains failure per batch, like `correct.rs`
+  already did: the bad batch keeps its original lines, the rest translate, and
+  only a translation with zero failed batches is cached, so a transient
+  failure gets retried next time instead of being kept. Transliteration, the
+  other half of that old fix, no longer needs it: it went offline
+  (`hindi.rs`, 0.58.0) and makes no LLM call.
+- **CI's Node 20 deprecation warning.** `checkout`, `setup-node`,
+  `upload-artifact` and `download-artifact` moved from v4 to v5 (the first
+  Node 24 majors). Deliberately not the latest majors (v7/v8): v5 is the
+  smallest change that clears the warning.
+
+### Actually open
+
+1. **The Microsoft Store listing is not live, and only the maintainer can
+   unblock it.** Re-checked against the v0.66.0 `store-msix` run: the MSIX
+   builds and uploads fine (artifact `lyric-overlay-msix`), and the `publish`
+   job "succeeds" in 6s only because it no-ops. The repo has none of the five
+   Partner Center secrets (`gh secret list` shows only `SIGNPATH_API_TOKEN`
+   and `TAURI_SIGNING_PRIVATE_KEY`). Even with them, the very first
+   submission has to be done by hand in Partner Center: the Store API can
+   only update an app that is already live. Steps in
+   `docs/MICROSOFT-STORE.md`.
+2. **Battery-unplug pause, still untested on a real machine.** Unchanged from
+   v0.49.0: it needs a person to pull the charger and watch
+   `overlayPaused`/`onBattery` in the HUD.
+3. **Diarization, still parked.** Unchanged; see v0.49.0 item 1 below. Not a
+   quick win.
+4. **The iOS/cross-platform exploration** (`origin/claude/lyric-viewer-ios-crossplatform-7fmjh1`,
+   15 commits, August) is the one remote branch with real unmerged work. It
+   was a spike (an Expo app plus a `packages/core` extraction), never
+   reviewed. Kept, not deleted; decide whether to revive or drop it before
+   touching it.
+
+## v0.49.0 — 2026-08-25 (history; superseded by the section above)
 
 The Tauri rewrite, the job engine (0.37.0) and library indexing (0.38.0)
 landed long after the v0.22.0 section below was written. `docs/JOB-ENGINE.md`

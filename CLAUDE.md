@@ -142,7 +142,8 @@ at `src-tauri/src/*.rs` (e.g. `commands/lyrics_cmds.rs` calls into
 - **`history.rs`** (bounded, 500 plays, no timestamp) drives next-track
   *prediction* for SMTC sources with no visible queue. **`stats.rs`**
   (`listening-log.jsonl`, unbounded, append-only) is a separate log for
-  *recall* — Insights panel stats and the "Similar songs" feature. They are
+  *recall*: the "Similar songs" feature (the Insights stats panel that also
+  read it was removed in 0.61.0). They are
   deliberately two different shapes for two different consumers; don't
   merge them.
 
