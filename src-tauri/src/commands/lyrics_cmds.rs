@@ -1516,11 +1516,16 @@ pub(crate) fn request_translation(app: AppHandle) -> Value {
     }
 
     match crate::translate::to_english(&cues) {
-        Ok((language, en_cues)) => {
+        Ok((language, en_cues, failed_batches)) => {
             let en_val = serde_json::to_value(&en_cues).unwrap_or(Value::Null);
-            cached["cuesEnglish"] = en_val.clone();
-            cached["language"] = json!(language);
-            let _ = std::fs::write(&path, serde_json::to_string(&cached).unwrap_or_default());
+            // Only a complete translation is cached: a batch that fell back
+            // to its original lines (translate.rs) may have been a transient
+            // failure, and caching it would keep it untranslated forever.
+            if failed_batches == 0 {
+                cached["cuesEnglish"] = en_val.clone();
+                cached["language"] = json!(language);
+                let _ = std::fs::write(&path, serde_json::to_string(&cached).unwrap_or_default());
+            }
             json!({ "status": "ok", "cues": en_val, "language": language })
         }
         Err(message) => json!({ "status": "error", "message": message }),
